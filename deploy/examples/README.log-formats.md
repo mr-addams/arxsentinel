@@ -5,6 +5,21 @@ It also supports JSON log format — switch via `config.yaml` without recompilat
 
 The examples below use nginx. For other servers, adapt the `log_format` directive to your server's equivalent.
 
+### nginx combined: the 9th field
+
+The default `combined` parser expects nginx combined **plus the client IP as a last quoted field**.
+Lines in the stock 8-field `combined` format are skipped.
+
+```nginx
+log_format combined_realip '$remote_addr - $remote_user [$time_local] "$request" '
+                           '$status $body_bytes_sent "$http_referer" "$http_user_agent" "$remote_addr"';
+access_log /var/log/nginx/access.log combined_realip;
+```
+
+Cannot change nginx and there is no proxy in front of it? Set `parser.profile: apache`, which reads the
+stock format. Behind a proxy or CDN do not use that profile unless `ngx_http_realip_module` is configured:
+the proxy address would be scored instead of the client.
+
 ### Step 1 — Configure your HTTP server (nginx example)
 
 Add the appropriate `log_format` to your `nginx.conf` (`http {}` block).

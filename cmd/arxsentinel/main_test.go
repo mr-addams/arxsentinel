@@ -8,19 +8,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mr-addams/arxsentinel/internal/core/scorer"
-	"github.com/mr-addams/arxsentinel/internal/core/state"
-	"github.com/mr-addams/arxsentinel/internal/core/whitelist"
-	"github.com/mr-addams/arxsentinel/internal/sys/config"
-	"github.com/mr-addams/arxsentinel/internal/sys/utils"
-	coreruntime "github.com/mr-addams/arx-core/pkg/runtime"
 	pkgdetector "github.com/mr-addams/arx-core/pkg/detector"
 	"github.com/mr-addams/arx-core/pkg/executor/queue"
 	ncs "github.com/mr-addams/arx-core/pkg/ncs"
 	"github.com/mr-addams/arx-core/pkg/parser"
 	"github.com/mr-addams/arx-core/pkg/plugin"
+	coreruntime "github.com/mr-addams/arx-core/pkg/runtime"
 	"github.com/mr-addams/arx-core/pkg/transport"
 	"github.com/mr-addams/arx-core/pkg/transportbridge"
+	"github.com/mr-addams/arxsentinel/internal/core/scorer"
+	"github.com/mr-addams/arxsentinel/internal/core/state"
+	"github.com/mr-addams/arxsentinel/internal/core/whitelist"
+	"github.com/mr-addams/arxsentinel/internal/sys/config"
+	"github.com/mr-addams/arxsentinel/internal/sys/utils"
 )
 
 // TestStartupShutdownInvariants enforces the mandatory startup/shutdown specification

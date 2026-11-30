@@ -1,6 +1,6 @@
 # ArxSentinel — Docker deployment guide
 
-ArxSentinel ships as a distroless Docker image (~12 MB, amd64 + arm64).
+ArxSentinel ships as a distroless Docker image (~20 MB, 7 MB compressed; amd64, arm64, arm/v7).
 It runs as a non-root user (uid 65532), exposes Prometheus metrics on `:9117`,
 and writes threat events to a bind-mounted directory that Fail2Ban reads on the host.
 
@@ -319,6 +319,18 @@ go test -v -tags container ./tests/container/ -timeout 120s
 | Base image | `gcr.io/distroless/static-debian12:nonroot` |
 | User | `nonroot` (uid 65532) |
 | Exposed port | `9117` (Prometheus metrics) |
-| Size | ~12 MB |
-| Architectures | `linux/amd64`, `linux/arm64` |
+| Size (amd64) | ~20 MB unpacked, 7.25 MB compressed (what `docker pull` downloads) |
+| Architectures | `linux/amd64`, `linux/arm64`, `linux/arm/v7` |
 | Registry | `ghcr.io/mr-addams/arxsentinel` |
+
+## Resource footprint
+
+Measured on v2.2.7 (amd64, Xeon E5-2673 v4): all 8 detectors and blocklists on, synthetic traffic with ~2 % attackers, consecutive one-minute steps without a restart (45 s when idle). Memory grows with the number of tracked IPs, so size the container limit and `state.max_tracked_ips` together. A forwarding collector (`raw_forward: true`) stayed at 25–32 MB RSS in a separate run and used ~15 % of a core at 1000 lines/s.
+
+| Log lines/s | Regular client IPs | Peak RSS | CPU (of one core) |
+|---|---|---|---|
+| 0 | 0 | 41 MB | 0.01 % |
+| 100 | 200 | 41 MB | 1.3 % |
+| 1000 | 1 000 | 69 MB | 9.4 % |
+| 1000 | 10 000 | 109 MB | 5.8 % |
+| 1000 | 50 000 | 166 MB | 5.0 % |

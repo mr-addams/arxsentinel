@@ -79,6 +79,11 @@ type securityFactory struct {
 	trackers  map[string]*state.Tracker
 	trackerMu sync.Mutex
 
+	// Registry keyed by (stream, pipeline) → *state.Tracker for the metrics gauge
+	// callback. Set or removed on Build and Reload, so the
+	// gauge never reports a tracker the pipeline no longer feeds.
+	registry *trackerRegistry
+
 	// shared is immutable after creation (we only read from it). It is copied
 	// into securityProcessor.Process via &securityProcessor{shared: f.shared}.
 	shared coreruntime.SharedResources
@@ -155,6 +160,14 @@ func (f *securityFactory) Build(
 	group := resolveTrackerGroup(pipeCfg)
 	tracker := f.getOrCreateTracker(group, cfg)
 
+	// Register this tracker under its (stream, pipeline) key so the gauge
+	// callback reads the correct counts. raw_forward
+	// pipelines never feed the tracker, so they are kept out of the registry.
+	// Safe for nil registry — existing tests pass without this field.
+	if f.registry != nil {
+		f.registerTracker(streamName, pipeName, tracker, pipeCfg.RawForward)
+	}
+
 	// WAF processor — optional, nil-safe. Built from the first `plugin: waf`
 	// entry in pipeCfg.Processors; empty list → Waf=nil, WAF gate is a no-op.
 	// ScoreFn closure binds the per-group tracker so WAF can signal score
@@ -228,6 +241,13 @@ func (f *securityFactory) Reload(
 	// new config while preserving IPState data.
 	oldState.Tracker.Reconfigure(newCfg)
 
+	// Re-register after SIGHUP: the flag may have flipped (raw_forward on/off),
+	// so the entry must follow the NEW config, not the old state.
+	// Safe for nil registry — existing tests pass without this field.
+	if f.registry != nil {
+		f.registerTracker(oldState.StreamName, oldState.PipelineName, oldState.Tracker, newPipeCfg.RawForward)
+	}
+
 	// WAF — rebuild from new cfg (rules may have changed; RuleSet is read-only
 	// compiled, so a fresh WafProcessor is required for new rules). Tracker
 	// is reused → ScoreFn closure binds the same tracker (correct, same group).
@@ -255,6 +275,20 @@ func (f *securityFactory) Reload(
 }
 
 // ── Helpers (private) ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+// registerTracker publishes a pipeline's tracker to the metrics registry, or
+// withdraws it when the pipeline runs in raw_forward mode.
+//
+// WHY remove instead of skip: a SIGHUP can switch a live pipeline to raw_forward.
+// Skipping the registration would leave the previous tracker reachable, so the
+// gauge would keep reporting counts that no longer change.
+func (f *securityFactory) registerTracker(streamName, pipeName string, tracker *state.Tracker, rawForward bool) {
+	if rawForward {
+		f.registry.remove(streamName, pipeName)
+		return
+	}
+	f.registry.set(streamName, pipeName, tracker)
+}
 
 // getOrCreateTracker returns the existing tracker for the group or creates a
 // new one and starts its GC goroutine ONCE.

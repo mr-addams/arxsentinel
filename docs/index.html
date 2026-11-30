@@ -841,7 +841,7 @@
                 <span class="server-badge badge-zero">Zero config</span>
                 <div class="server-name">nginx</div>
                 <span class="server-profile">default parser</span>
-                <p class="server-note">nginx combined log format works out of the box — no profile needed.</p>
+                <p class="server-note">nginx: combined log format plus the client IP as the last field — no profile needed.</p>
             </div>
             <div class="server-card">
                 <span class="server-badge badge-one">One line</span>
@@ -1156,7 +1156,7 @@
             <div class="box-scanline"></div>
             <div class="pipeline-flow">
                 <div class="flow-line"></div>
-                <div class="pipeline-node">Collectors — Pi · VPS · NAS · branch office (12 MB each, parse only)</div>
+                <div class="pipeline-node">Collectors — Pi · VPS · NAS · branch office (~30 MB RAM each, parse only)</div>
                 <div class="pipeline-node">QUIC / TLS 1.3 · Ed25519 node identity · TOFU pinning (like SSH)</div>
                 <div class="pipeline-node">Detector node — 8 detectors · WAF · whitelist · one shared IP score across all sources</div>
                 <div class="pipeline-node">Scored verdicts routed onward — per pipeline, to different nodes</div>
@@ -1299,6 +1299,9 @@
                         Pure Go binary — no JVM, no Python runtime, no memory bloat.
                         Runs natively on Raspberry Pi 3B (ARM Cortex-A53): ~25 MB RAM,
                         22k+ log lines/sec — 20× faster than any real Pi workload.<br><br>
+                        On an x86 server, the container took ~40 MB RAM and 1.3% of one core
+                        at 100 requests/s; ~70 MB and under 10% at 1000/s with 1,000 client IPs.
+                        Memory grows with the number of tracked IPs.<br><br>
                         No black box. Deterministic scoring — every ban has a reason
                         you can read in structured JSON logs.
                     </div>
@@ -1355,7 +1358,7 @@ sudo systemctl enable --now arxsentinel</span></pre>
             </div>
 
             <div id="container-install" class="tab-content">
-                <pre><span class="comment"># Docker — distroless image (~12 MB), runs as uid 65532, amd64 + arm64</span>
+                <pre><span class="comment"># Docker — distroless image (~20 MB, 7 MB compressed), runs as uid 65532, amd64 + arm64 + arm/v7</span>
 <span class="command">docker run -d \
   -v /var/log/nginx/access.log:/var/log/nginx/access.log:ro \
   -v /var/log/arxsentinel:/var/log/arxsentinel \

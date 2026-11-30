@@ -33,10 +33,10 @@ spec:
           args: ["-config", "/etc/arxsentinel/config.yaml"]
           resources:
             requests:
-              memory: "32Mi"
+              memory: "64Mi"
               cpu: "50m"
             limits:
-              memory: "128Mi"
+              memory: "512Mi"  # sized for state.max_tracked_ips=100000; lower both together
               cpu: "200m"
           ports:
             - name: metrics

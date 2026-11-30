@@ -5,6 +5,20 @@
 
 Приклади нижче використовують nginx. Для інших серверів адаптуйте директиву `log_format` до вашого сервера.
 
+### nginx combined: дев'яте поле
+
+Парсер `combined` за замовчуванням очікує nginx combined **плюс IP клієнта останнім полем у лапках**.
+Рядки штатного `combined` із 8 полів пропускаються.
+
+```nginx
+log_format combined_realip '$remote_addr - $remote_user [$time_local] "$request" '
+                           '$status $body_bytes_sent "$http_referer" "$http_user_agent" "$remote_addr"';
+access_log /var/log/nginx/access.log combined_realip;
+```
+
+Не можна змінювати nginx, і проксі перед ним немає? Задайте `parser.profile: apache`: він читає штатний формат.
+За проксі або CDN цей профіль без налаштованого `ngx_http_realip_module` не використовуйте: бали отримає адреса проксі, а не клієнта.
+
 ### Крок 1 — Налаштування HTTP-сервера (приклад nginx)
 
 Додайте потрібний `log_format` у блок `http {}` файлу `nginx.conf`.
