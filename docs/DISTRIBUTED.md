@@ -177,11 +177,11 @@ What is different here is the *shape* of the architecture:
 | | CrowdSec | Wazuh / OSSEC | ArxSentinel |
 |---|---|---|---|
 | **Topology** | Hub-and-spoke: central LAPI (HTTP REST + a required database) | Agent → manager (full platform: manager, indexer, dashboard) | Symmetric peer mesh — no central server, no database |
-| **Components** | Agent + LAPI + separate bouncer binaries per enforcement point | Manager stack + agents | One ~12 MB binary; the role (collector / detector / responder) is just YAML |
+| **Components** | Agent + LAPI + separate bouncer binaries per enforcement point | Manager stack + agents | One ~17 MB binary; the role (collector / detector / responder) is just YAML |
 | **What crosses the network** | Alerts and decisions only — raw logs need a separate shipper (syslog, vector) to centralize detection | Agent events to the manager | Raw parsed entries **and** scored verdicts, over the same built-in transport |
 | **Delivery model** | Pull: bouncers poll the LAPI for decisions | Push: agent → manager | Push over the QUIC mesh, automatic redial |
 | **Authentication** | API keys / TLS certificates | Pre-shared keys | Ed25519 node identity + TOFU pinning, mutual — like SSH |
-| **Footprint per node** | Agent + bouncer(s); LAPI node needs a DB | Manager measured in GB of RAM | ~12 MB static binary everywhere, incl. arm/v7 and riscv64 |
+| **Footprint per node** | Agent + bouncer(s); LAPI node needs a DB | Manager measured in GB of RAM | ~17 MB static binary everywhere, incl. arm/v7 and riscv64 |
 
 Both alternatives are solid projects with their own strengths (CrowdSec's
 community blocklists in particular have no equivalent here). The claim this
@@ -200,7 +200,7 @@ server keeps a tiny collector next to its logs; all detection logic, tuning,
 and state live on a second machine.
 
 ```
-   web server (VPS, 12 MB for the collector)        detection box
+   web server (VPS, 30 MB RAM for collector)        detection box
  ┌──────────────────────────────┐            ┌──────────────────────────────┐
  │ nginx → access.log            │            │                                │
  │   │ tail                      │   QUIC     │  sentinel source (mode: raw)   │
@@ -271,7 +271,8 @@ API mock and cross-checks that verdicts never leak between routes.
 
 ## Topology 4 — Homelab: Pi collectors, NAS brain, router bans
 
-The whole fleet costs you ~40 MB of RAM total. Collectors run anywhere a
+Measured on amd64: ~30 MB of RAM per collector and ~40–70 MB for the
+detector at 100–1000 requests/s (it grows with tracked IPs). Collectors run anywhere a
 log is written — including arm/v7 and riscv64 boards. The brain runs on
 whatever is always-on (NAS, mini-PC). Enforcement happens at your MikroTik —
 attackers are dropped at the network edge before they touch any service.
@@ -334,7 +335,7 @@ Key properties for a corporate evaluation:
 - **No inbound holes.** Collectors dial **out** to the detector; branch
   firewalls need zero inbound rules. Enforcement credentials (Cloudflare
   tokens, RouterOS passwords) live only on responder nodes.
-- **Uniform agent.** The same ~12 MB static binary on every node — amd64,
+- **Uniform agent.** The same ~17 MB static binary on every node — amd64,
   arm64, arm/v7, riscv64, i386, Linux and FreeBSD — one package to certify,
   one config format to review.
 - **Audit-friendly.** `arxsentinel validate` proves the wiring offline;

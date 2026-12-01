@@ -47,8 +47,30 @@ builds:
     ldflags:
       - -s -w -X main.version={{.Version}}
 
+  # ── healthcheck (container HEALTHCHECK) ─────────────────────────────────────────
+  # Shipped only inside the Docker image (dockers_v2 ids below). docker-compose.yml
+  # and the regular Dockerfile both run /healthcheck; without this build the
+  # released image silently has no healthcheck binary.
+  - id: healthcheck
+    binary: healthcheck
+    main: ./cmd/healthcheck
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+      - arm
+    goarm:
+      - "7"
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w
+
 nfpms:
   - id: arxsentinel-deb
+    ids:
+      - arxsentinel
     package_name: arxsentinel
     vendor: mr-addams
     homepage: https://github.com/mr-addams/arxsentinel
@@ -100,6 +122,8 @@ nfpms:
         type: config
 
   - id: arxsentinel-rpm
+    ids:
+      - arxsentinel
     package_name: arxsentinel
     vendor: mr-addams
     homepage: https://github.com/mr-addams/arxsentinel
@@ -149,6 +173,8 @@ nfpms:
         type: config
 
   - id: arxsentinel-pacman
+    ids:
+      - arxsentinel
     package_name: arxsentinel
     vendor: mr-addams
     homepage: https://github.com/mr-addams/arxsentinel
@@ -247,6 +273,9 @@ archives:
 
 dockers_v2:
   - dockerfile: deploy/container/docker/Dockerfile.goreleaser
+    ids:
+      - arxsentinel
+      - healthcheck
     images:
       - "ghcr.io/mr-addams/arxsentinel"
     tags:

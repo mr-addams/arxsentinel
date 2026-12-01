@@ -684,7 +684,7 @@
                 <span class="server-badge badge-zero">Без настройки</span>
                 <div class="server-name">nginx</div>
                 <span class="server-profile">default parser</span>
-                <p class="server-note">nginx combined log format работает из коробки — профиль не нужен.</p>
+                <p class="server-note">nginx: combined log format плюс IP клиента последним полем — профиль не нужен.</p>
             </div>
             <div class="server-card">
                 <span class="server-badge badge-one">Одна строка</span>
@@ -999,7 +999,7 @@
             <div class="box-scanline"></div>
             <div class="pipeline-flow">
                 <div class="flow-line"></div>
-                <div class="pipeline-node">Коллекторы — Pi · VPS · NAS · филиал (по 12 МБ, только парсинг)</div>
+                <div class="pipeline-node">Коллекторы — Pi · VPS · NAS · филиал (по ~30 МБ RAM, только парсинг)</div>
                 <div class="pipeline-node">QUIC / TLS 1.3 · Ed25519-идентичность узла · TOFU-пиннинг (как в SSH)</div>
                 <div class="pipeline-node">Узел-детектор — 8 детекторов · WAF · whitelist · один общий IP-score по всем источникам</div>
                 <div class="pipeline-node">Скорированные вердикты маршрутизируются дальше — per pipeline, на разные узлы</div>
@@ -1142,6 +1142,9 @@
                         Чистый Go-бинарь — без JVM, без Python, без утечек памяти.
                         Запускается нативно на Raspberry Pi 3B (ARM Cortex-A53): ~25 МБ RAM,
                         22k+ записей лога в секунду — в 20 раз быстрее любой реальной нагрузки на Pi.<br><br>
+                        На x86-сервере контейнер занял ~40 МБ RAM и 1,3% одного ядра
+                        при 100 запросах/с; ~70 МБ и меньше 10% при 1000/с с 1000 клиентских IP.
+                        Память растёт с числом отслеживаемых IP.<br><br>
                         Без чёрных ящиков. Детерминированная оценка — каждый бан
                         обоснован и виден в структурированных JSON-логах.
                     </div>
@@ -1198,7 +1201,7 @@ sudo systemctl enable --now arxsentinel</span></pre>
             </div>
 
             <div id="container-install" class="tab-content">
-                <pre><span class="comment"># Docker — дистроблесс-образ (~12 МБ), uid 65532, amd64 + arm64</span>
+                <pre><span class="comment"># Docker — дистроблесс-образ (~20 МБ, 7 МБ в сжатом виде), uid 65532, amd64 + arm64 + arm/v7</span>
 <span class="command">docker run -d \
   -v /var/log/nginx/access.log:/var/log/nginx/access.log:ro \
   -v /var/log/arxsentinel:/var/log/arxsentinel \

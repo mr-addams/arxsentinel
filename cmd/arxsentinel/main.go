@@ -445,13 +445,20 @@ func main() {
 	// sources registered by sentinel-threat sinks inside the stream pipeline (T5).
 	// ── Launch streams (Flow 081 Phase 3: runtime.Run + securityFactory) ───────────────
 
+	// trackerReg maps (stream, pipeline) → live *state.Tracker. The securityFactory
+	// registers trackers on Build/Reload; the gauge callback below reads them so the
+	// tracked/suspicious metrics reflect real IP counts, not line counters.
+	trackerReg := newTrackerRegistry()
+
 	// MetricsCallbacks adapts runtime callbacks to product metrics.* functions.
 	// The engine calls:
 	//   - RecordLine(s, p, src, st) on EVERY line BEFORE Process (even on Skip) →
 	//     here = RecordLine + RecordInputLine (like the old securityProcessor.Process).
 	//   - RecordOutputEvent(s, p, sinkName) — sinkType is computed from the name
 	//     via sinkTypeFromName (like the old securityProcessor.Process).
-	//   - UpdateGauges — direct pass-through.
+	//   - UpdateGauges — reads TrackedIPs/Suspicious from the live state.Tracker
+	//    ; the engine's processed/events numbers are line/event
+	//     counters and are intentionally ignored.
 	metricsCb := &coreruntime.MetricsCallbacks{
 		RecordLine: func(s, p, src, st string) {
 			metrics.RecordLine(s, p)
@@ -462,9 +469,9 @@ func main() {
 		RecordOutputEvent: func(s, p, sinkName string) {
 			metrics.RecordOutputEvent(s, p, sinkName, sinkTypeFromName(sinkName))
 		},
-		UpdateGauges: func(s, p string, tracked, suspicious int64) {
-			metrics.UpdateGauges(s, p, int(tracked), int(suspicious))
-		},
+		UpdateGauges: buildUpdateGaugesCallback(trackerReg, func(s, p string, tracked, suspicious int) {
+			metrics.UpdateGauges(s, p, tracked, suspicious)
+		}),
 	}
 
 	// runtime.SharedResources is an opaque container that the engine passes through
@@ -495,6 +502,7 @@ func main() {
 			cfg:        cfg,
 			streamName: cfg.Streams[i].Name,
 			trackers:   make(map[string]*state.Tracker),
+			registry:   trackerReg,
 			shared:     runtimeShared,
 		}
 		wg.Add(1)

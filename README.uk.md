@@ -11,7 +11,7 @@
 > 🌐 [English](README.md) | [Русская документация](README.ru.md) | 📖 [Книга рецептів конфігурацій](cookbook/CookBook.uk.md)
 
 **Розподілений конвеєр обробки подій безпеки для будь-якого HTTP-сервера** — від одного nginx VPS до флоту вузлів.  
-~12 МБ RAM · єдиний бінарник · без залежностей у runtime · розширюється через exec+JSON-плагіни на будь-якій мові.  
+Статичний бінарник ~17 МБ · образ контейнера ~20 МБ (7 МБ у стисненому вигляді) · ~40 МБ RAM за 100 запитів/с · без залежностей у runtime · розширюється через exec+JSON-плагіни на будь-якій мові.  
 Збирайте події на одній машині, скоруйте на іншій, баньте на третій — через вбудовану шифровану мережу вузлів (QUIC · TLS 1.3 · Ed25519 · TOFU). Без Redis, без Kafka, без VPN. → [Посібник з розподіленої обробки](docs/DISTRIBUTED.uk.md)
 
 > **Ліцензія:** ArxSentinel поширюється за [Elastic License 2.0](LICENSE). Безкоштовне використання для власної інфраструктури. Комерційне використання як керованого сервісу безпеки або телеметрії, або як частини керованого сервісу, вимагає окремої угоди. Деталі — у файлі [LICENSE](LICENSE).
@@ -76,7 +76,7 @@ ArxSentinel масштабується від класичного VPS до ро
 
 ### 1. Класичний захист вебу — nginx + Fail2Ban
 
-Один конфіг, профіль не потрібен. Працює з коробки:
+Один конфіг, профіль не потрібен. nginx має писати IP клієнта дев'ятим полем ([combined + real IP](deploy/examples/README.log-formats.uk.md#nginx-combined-девяте-поле)):
 
 ```yaml
 general:
@@ -123,7 +123,7 @@ streams:
 ```
 
 Коли логи живуть на *різних машинах* — не монтуйте й не пересилайте їх:
-запустіть 12-мегабайтний колектор поруч із кожним логом і прокидайте події
+запустіть колектор (~30 МБ RAM) поруч із кожним логом і прокидайте події
 через вбудовану шифровану мережу (див. [сценарій 8](#8-розподілений-конвеєр--збирай-будь-де-детектуй-централізовано-бань-на-межі)).
 
 ### 5. Користувацький формат логу
@@ -198,7 +198,7 @@ QUIC-мережею — без брокера повідомлень, без log
 ```
 
 ```yaml
-# вузол-колектор — лише парсинг, прокид без скорингу (12 МБ, працює на Pi)
+# вузол-колектор — лише парсинг, прокид без скорингу (~30 МБ RAM, працює на Pi)
 streams:
   - pipelines:
       - raw_forward: true
@@ -218,7 +218,7 @@ score** на вузлі-детекторі — і отримує бан всюд
 
 ## Швидкий старт
 
-Встановлює пакет, додає systemd-сервіс та одразу працює з nginx:
+Встановлює пакет, додає systemd-сервіс та читає логи nginx, у яких є [поле з IP](deploy/examples/README.log-formats.uk.md#nginx-combined-девяте-поле):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mr-addams/arxsentinel/main/scripts/get.sh | sudo bash
@@ -249,7 +249,7 @@ curl -fsSL https://raw.githubusercontent.com/mr-addams/arxsentinel/main/scripts/
 Працює на Debian, Ubuntu, Fedora, RHEL, AlmaLinux, Rocky Linux та Arch Linux.
 Потребує `curl` та `sudo`. Fail2Ban встановлюється автоматично, якщо відсутній.
 
-Сервіс запускається одразу і працює з nginx з коробки — профіль не потрібен. Щоб перемкнутися на інший сервер (apache, caddy, traefik, haproxy-http, litespeed або довільний regex):
+Сервіс запускається одразу і працює з nginx, якщо в лозі є [дев'яте поле з IP](deploy/examples/README.log-formats.uk.md#nginx-combined-девяте-поле), — профіль не потрібен. Щоб перемкнутися на інший сервер (apache, caddy, traefik, haproxy-http, litespeed або довільний regex):
 
 ```bash
 sudo nano /etc/arxsentinel/config.yaml
@@ -386,7 +386,7 @@ sudo systemctl enable --now arxsentinel
 
 ### Docker
 
-Дистроблес-образ (~12 МБ), запускається від користувача з uid 65532, надає метрики Prometheus на `:9117`.
+Дистроблес-образ (~20 МБ, 7 МБ у стисненому вигляді), запускається від користувача з uid 65532, надає метрики Prometheus на `:9117`.
 
 ```bash
 docker run -d \
@@ -416,7 +416,7 @@ helm install arxsentinel ./deploy/container/k8s/arxsentinel \
 
 | Сервер | Профіль | Необхідне налаштування |
 |--------|---------|------------------------|
-| nginx | *(за замовчуванням — профіль не потрібен)* | Нема — nginx combined log format працює з коробки |
+| nginx | *(за замовчуванням — профіль не потрібен)* | Додати `"$remote_addr"` останнім полем `log_format` ([як](deploy/examples/README.log-formats.uk.md#nginx-combined-девяте-поле)) |
 | Apache | `apache` | Нема — стандартний CLF |
 | Traefik | `traefik` | Додайте `fields.headers.names.User-Agent/Referer: keep` до accessLog — див. [`deploy/examples/traefik/`](deploy/examples/traefik/) |
 | LiteSpeed / OpenLiteSpeed | `litespeed` | Нема — стандартний CLF |
@@ -425,7 +425,7 @@ helm install arxsentinel ./deploy/container/k8s/arxsentinel \
 
 > У кожному релізі публікується таблиця **Tested product versions** з точними версіями серверів, на яких валідувалась збірка — див. [GitHub Releases](https://github.com/mr-addams/arxsentinel/releases).
 
-> **nginx:** налаштування `profile:` не потрібне. Стандартний CombinedParser обробляє nginx combined log format з коробки. Вкажіть лише `general.log_file` зі шляхом до вашого access.log.
+> **nginx:** налаштування `profile:` не потрібне. Стандартний CombinedParser читає nginx combined **плюс IP клієнта останнім полем у лапках**; штатні рядки з 8 полів пропускаються ([налаштування](deploy/examples/README.log-formats.uk.md#nginx-combined-девяте-поле)). Вкажіть лише `general.log_file` зі шляхом до вашого access.log.
 
 Вбудовані профілі — налаштування regex та маппінгу полів не потрібне. Вкажіть `parser.profile` з іменем сервера для Apache, Traefik, Caddy, HAProxy, LiteSpeed або OpenLiteSpeed:
 

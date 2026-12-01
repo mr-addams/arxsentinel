@@ -10,7 +10,7 @@
 > 🌐 [Українська документація](README.uk.md) | [Русская документация](README.ru.md) | 📖 [Configuration Cookbook](cookbook/CookBook.md)
 
 **Distributed security event pipeline for any HTTP server** — from a single nginx VPS to a fleet of nodes.  
-~12 MB RAM · single binary · zero runtime deps · extends via exec+JSON plugins in any language.  
+~17 MB static binary · ~20 MB container image (7 MB compressed) · ~40 MB RAM at 100 req/s · zero runtime deps · extends via exec+JSON plugins in any language.  
 Collect events on one machine, score them on another, ban on a third — over a built-in encrypted node mesh (QUIC · TLS 1.3 · Ed25519 · TOFU). No Redis, no Kafka, no VPN required. → [Distributed Processing Guide](docs/DISTRIBUTED.md)
 
 > **License:** ArxSentinel is distributed under the [Elastic License 2.0](LICENSE). Free use for your own infrastructure. Commercial use as a managed security or telemetry service, or as part of a managed service, requires a separate agreement. See [LICENSE](LICENSE) for details.
@@ -75,7 +75,7 @@ ArxSentinel scales from a classic bare-metal VPS to a distributed Kubernetes clu
 
 ### 1. Classic web protection — nginx + Fail2Ban
 
-One config file, no profile needed. Works out of the box:
+One config file, no profile needed. nginx must log the client IP as the 9th field ([combined + real IP](deploy/examples/README.log-formats.md#nginx-combined-the-9th-field)):
 
 ```yaml
 streams:
@@ -128,7 +128,7 @@ streams:
 ```
 
 When the logs live on *different machines*, don't mount or ship them — run a
-12 MB collector next to each log and forward events over the built-in
+~30 MB RAM collector next to each log and forward events over the built-in
 encrypted mesh instead (see [use case 8](#8-distributed-pipeline--collect-anywhere-detect-centrally-ban-at-the-edge)).
 
 ### 5. Custom log format
@@ -203,7 +203,7 @@ no message broker, no log shipper, no VPN:
 ```
 
 ```yaml
-# collector node — parse only, forward unscored (12 MB, runs on a Pi)
+# collector node — parse only, forward unscored (~30 MB RAM, runs on a Pi)
 streams:
   - pipelines:
       - raw_forward: true
@@ -223,7 +223,7 @@ topology CI-tested with real containers.
 
 ## Quick Start
 
-Installs the package, enables the systemd service, and works with nginx immediately:
+Installs the package, enables the systemd service, and reads nginx logs that carry the [real-IP field](deploy/examples/README.log-formats.md#nginx-combined-the-9th-field):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mr-addams/arxsentinel/main/scripts/get.sh | sudo bash
@@ -254,7 +254,7 @@ curl -fsSL https://raw.githubusercontent.com/mr-addams/arxsentinel/main/scripts/
 Works on Debian, Ubuntu, Fedora, RHEL, AlmaLinux, Rocky Linux, and Arch Linux.
 Requires `curl` and `sudo`. Fail2Ban is installed automatically if missing (optional — see [Executors](#executors) for API-based alternatives).
 
-The service starts immediately and works with nginx out of the box — no profile needed. Edit the config to switch to another server (apache, caddy, traefik, haproxy-http, litespeed, or a custom regex):
+The service starts immediately and works with nginx once its log has the [9th real-IP field](deploy/examples/README.log-formats.md#nginx-combined-the-9th-field) — no profile needed. Edit the config to switch to another server (apache, caddy, traefik, haproxy-http, litespeed, or a custom regex):
 
 ```bash
 sudo nano /etc/arxsentinel/config.yaml
@@ -401,7 +401,7 @@ For minimal / IoT edge / custom builds, see [Build Profiles](docs/developer/buil
 
 ### Docker
 
-Distroless image (~12 MB), runs as non-root uid 65532, exposes Prometheus metrics on `:9117`.
+Distroless image (~20 MB, 7 MB compressed), runs as non-root uid 65532, exposes Prometheus metrics on `:9117`.
 
 ```bash
 docker run -d \
@@ -431,7 +431,7 @@ See [Kubernetes README](deploy/container/k8s/arxsentinel/README.md) for values r
 
 | Server | Profile | Setup required |
 |--------|---------|----------------|
-| nginx | *(default — no profile needed)* | None — nginx combined log format works out of the box |
+| nginx | *(default — no profile needed)* | Add `"$remote_addr"` as the last field of `log_format` ([how](deploy/examples/README.log-formats.md#nginx-combined-the-9th-field)) |
 | Apache | `apache` | None — default CLF format |
 | Traefik | `traefik` | Add `fields.headers.names.User-Agent/Referer: keep` to accessLog — see [`deploy/examples/traefik/`](deploy/examples/traefik/) |
 | LiteSpeed / OpenLiteSpeed | `litespeed` | None — default CLF format |
@@ -440,7 +440,7 @@ See [Kubernetes README](deploy/container/k8s/arxsentinel/README.md) for values r
 
 > Each release includes a **Tested product versions** table with the exact server versions the build was validated against — see [GitHub Releases](https://github.com/mr-addams/arxsentinel/releases).
 
-> **nginx:** no `profile:` setting is needed. The default CombinedParser handles nginx combined log format out of the box. Set only `general.log_file` pointing to your access log.
+> **nginx:** no `profile:` setting is needed. The default CombinedParser reads nginx combined **plus the client IP as the last quoted field**; stock 8-field lines are skipped ([setup](deploy/examples/README.log-formats.md#nginx-combined-the-9th-field)). Then set only `general.log_file` pointing to your access log.
 
 Built-in profiles — no regex or field mapping required. Set `parser.profile` to the server name for Apache, Traefik, Caddy, HAProxy, LiteSpeed, or OpenLiteSpeed:
 

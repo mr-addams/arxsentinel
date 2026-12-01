@@ -77,10 +77,10 @@ securityContext:
 resources:
   limits:
     cpu: 200m
-    memory: 128Mi
+    memory: 512Mi  # sized for state.max_tracked_ips=100000; lower both together
   requests:
     cpu: 20m
-    memory: 32Mi
+    memory: 64Mi
 
 # ── Service account ───────────────────────────────────────────────────────────────────────
 serviceAccount:
