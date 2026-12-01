@@ -310,6 +310,10 @@ docker build -f deploy/container/docker/Dockerfile --build-arg VERSION=$(cat VER
 go test -v -tags container ./tests/container/ -timeout 120s
 ```
 
+## Перевірка здоров'я
+
+Образ запускає `/arxsentinel healthcheck` кожні 30 с: TCP-підключення до `localhost:9117`, далі `GET /health`, який має повернути рівно `{"status":"ok"}`. Код 0 — здоровий, 1 — ні. Порт захардкоджено, бо проба працює без конфігу; якщо ви переносите порт метрик, перевизначте `healthcheck` у своєму compose-файлі. Шлях `/healthcheck` лишається симлінком на той самий бінарник для compose-файлів, написаних до цієї зміни.
+
 ## Деталі образу
 
 | Параметр | Значення |

@@ -312,6 +312,10 @@ docker build -f deploy/container/docker/Dockerfile --build-arg VERSION=$(cat VER
 go test -v -tags container ./tests/container/ -timeout 120s
 ```
 
+## Health check
+
+The image runs `/arxsentinel healthcheck` every 30 s: a TCP dial to `localhost:9117`, then `GET /health`, which must return exactly `{"status":"ok"}`. Exit 0 is healthy, 1 is not. The target port is hardcoded because the probe runs without a config file, so if you move the metrics port, override the `healthcheck` in your compose file. `/healthcheck` remains a symlink to the same binary for compose files written before this change.
+
 ## Image details
 
 | Property | Value |
