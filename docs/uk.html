@@ -36,7 +36,7 @@
       "downloadUrl": "https://github.com/mr-addams/arxsentinel/releases/latest",
       "codeRepository": "https://github.com/mr-addams/arxsentinel",
       "license": "https://github.com/mr-addams/arxsentinel/blob/main/LICENSE",
-      "softwareVersion": "2.2.6",
+      "softwareVersion": "2.2.7",
       "author": { "@type": "Person", "name": "mr-addams" }
     }
     </script>
@@ -588,7 +588,7 @@
 
     <section class="hero">
         <div class="badge-container">
-            <span class="badge badge-version">v2.2.6</span>
+            <span class="badge badge-version">v2.2.7</span>
             <span class="badge">Source Available</span>
             <span class="badge">Go</span>
             <span class="badge">Linux/FreeBSD</span>
@@ -683,7 +683,7 @@
                 <span class="server-badge badge-zero">Без налаштування</span>
                 <div class="server-name">nginx</div>
                 <span class="server-profile">default parser</span>
-                <p class="server-note">nginx combined log format працює з коробки — профіль не потрібен.</p>
+                <p class="server-note">nginx: combined log format плюс IP клієнта останнім полем — профіль не потрібен.</p>
             </div>
             <div class="server-card">
                 <span class="server-badge badge-one">Один рядок</span>
@@ -948,7 +948,7 @@
 
 <section class="whitelist-section">
         <div class="section-header">
-            <span class="section-tag">Можливості v2.2.6</span>
+            <span class="section-tag">Можливості v2.2.7</span>
             <h2 class="section-title">Впишеться в те, як ви вже розгортаєте.</h2>
         </div>
         <div class="whitelist-grid">
@@ -998,7 +998,7 @@
             <div class="box-scanline"></div>
             <div class="pipeline-flow">
                 <div class="flow-line"></div>
-                <div class="pipeline-node">Колектори — Pi · VPS · NAS · філія (по 12 МБ, лише парсинг)</div>
+                <div class="pipeline-node">Колектори — Pi · VPS · NAS · філія (по ~30 МБ RAM, лише парсинг)</div>
                 <div class="pipeline-node">QUIC / TLS 1.3 · Ed25519-ідентичність вузла · TOFU-пінінг (як у SSH)</div>
                 <div class="pipeline-node">Вузол-детектор — 8 детекторів · WAF · whitelist · один спільний IP-score по всіх джерелах</div>
                 <div class="pipeline-node">Скоровані вердикти маршрутизуються далі — per pipeline, на різні вузли</div>
@@ -1141,6 +1141,9 @@
                         Чистий Go-бінарник — без JVM, без Python, без витоків пам'яті.
                         Запускається нативно на Raspberry Pi 3B (ARM Cortex-A53): ~25 МБ RAM,
                         22k+ записів лога на секунду — у 20 разів швидше будь-якого реального навантаження на Pi.<br><br>
+                        На x86-сервері контейнер зайняв ~40 МБ RAM і 1,3% одного ядра
+                        за 100 запитів/с; ~70 МБ і менше 10% за 1000/с з 1000 клієнтських IP.
+                        Пам'ять зростає з кількістю відстежуваних IP.<br><br>
                         Без чорних ящиків. Детермінована оцінка — кожне блокування
                         обґрунтоване й видно в структурованих JSON-логах.
                     </div>
@@ -1197,7 +1200,7 @@ sudo systemctl enable --now arxsentinel</span></pre>
             </div>
 
             <div id="container-install" class="tab-content">
-                <pre><span class="comment"># Docker — дистроблес-образ (~12 МБ), uid 65532, amd64 + arm64</span>
+                <pre><span class="comment"># Docker — дистроблес-образ (~20 МБ, 7 МБ у стисненому вигляді), uid 65532, amd64 + arm64 + arm/v7</span>
 <span class="command">docker run -d \
   -v /var/log/nginx/access.log:/var/log/nginx/access.log:ro \
   -v /var/log/arxsentinel:/var/log/arxsentinel \

@@ -48,9 +48,9 @@ helm install arxsentinel ./deploy/container/k8s/arxsentinel \
 | `serviceMonitor.namespace` | string | `monitoring` | Namespace Prometheus Operator |
 | `serviceMonitor.interval` | string | `30s` | Интервал скрейпинга |
 | `resources.limits.cpu` | string | `200m` | Лимит CPU |
-| `resources.limits.memory` | string | `128Mi` | Лимит памяти |
+| `resources.limits.memory` | string | `512Mi` | Лимит памяти |
 | `resources.requests.cpu` | string | `20m` | Запрос CPU |
-| `resources.requests.memory` | string | `32Mi` | Запрос памяти |
+| `resources.requests.memory` | string | `64Mi` | Запрос памяти |
 | `tolerations` | list | `[]` | Tolerations для узлов |
 | `nodeSelector` | object | `{}` | Селектор узлов |
 | `env` | object | см. values.yaml | Переопределение переменных `ARXSENTINEL_*` |

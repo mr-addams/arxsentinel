@@ -80,10 +80,10 @@ services:
       resources:
         limits:
           cpus: "0.5"
-          memory: 128M
+          memory: 512M  # sized for state.max_tracked_ips=100000; lower both together
         reservations:
           cpus: "0.05"
-          memory: 32M
+          memory: 64M
 
     # Healthcheck: TCP connect + HTTP GET /health via the built-in /healthcheck binary.
     # The binary is baked into the distroless image — no curl or shell required.
