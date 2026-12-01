@@ -31,26 +31,26 @@ RUN go mod download
 
 COPY . .
 
+# The healthcheck is not a second binary: `arxsentinel healthcheck` runs the probe.
+# /healthcheck is a symlink to /arxsentinel so compose files written before that
+# still work. A symlink costs no image bytes, unlike the 5.9 MB standalone binary.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build \
       -trimpath \
       -ldflags="-s -w -X main.version=${VERSION}" \
       -o /out/arxsentinel \
       ./cmd/arxsentinel && \
-    go build \
-      -trimpath \
-      -ldflags="-s -w" \
-      -o /out/healthcheck \
-      ./cmd/healthcheck
+    mkdir -p /out/links && \
+    ln -s /arxsentinel /out/links/healthcheck
 
 # ── Stage 2: final ────────────────────────────────────────────────────────────────────────
 # distroless/static: no libc, no shell, no package manager.
 # :nonroot tag sets USER 65532:65532 — matches the nonroot group in the image.
 FROM gcr.io/distroless/static-debian12:nonroot
 
-# Copy binary, healthcheck tool, and container-specific defaults config.
+# Copy the binary, the legacy /healthcheck symlink, and the container-specific defaults config.
 COPY --from=builder /out/arxsentinel /arxsentinel
-COPY --from=builder /out/healthcheck /healthcheck
+COPY --from=builder /out/links/ /
 COPY deploy/container/docker/config.docker.yaml /etc/arxsentinel/config.yaml
 
 # 9117 — Prometheus /metrics endpoint (metrics.listen_addr default).
@@ -61,7 +61,8 @@ USER nonroot:nonroot
 
 # Built-in healthcheck: TCP dial + HTTP GET /health on the metrics endpoint.
 # Runs every 30s via the Docker Engine — no external tools required.
+# Invokes the main binary (not /healthcheck) so the canonical path does not depend on the symlink.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-  CMD ["/healthcheck"]
+  CMD ["/arxsentinel", "healthcheck"]
 
 ENTRYPOINT ["/arxsentinel"]

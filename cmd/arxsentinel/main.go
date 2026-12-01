@@ -16,6 +16,7 @@
 //	  - validate.go                     — validateConfig (pipeline wiring validation)
 //	  - cleanup.go                      — cleanup subcommand
 //	  - license.go                      — license subcommand
+//	  - healthcheck_cmd.go              — healthcheck subcommand (also selected by the /healthcheck symlink)
 //
 //	RUNTIME (Flow 081 Phase 3):
 //	  All stream orchestration (fan-in / dispatch / drain / SIGHUP-reload) has been
@@ -107,6 +108,12 @@ func main() {
 	defer cancel()
 
 	// ── Subcommand dispatch ───────────────────────────────────────────────────────────
+	// healthcheck is dispatched first: the container probe runs every 30s and must not
+	// depend on config loading or the logger, or a config error would look like a dead container.
+	if isHealthcheckInvocation(os.Args) {
+		runHealthcheckSubcommand()
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "cleanup" {
 		handleCleanup(os.Args[2:])
 		return

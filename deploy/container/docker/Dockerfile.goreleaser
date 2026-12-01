@@ -8,13 +8,20 @@
 #
 # =========================================================================================
 
+# Stage 1: creates the legacy /healthcheck symlink. It only writes a link, so it runs on
+# the build host ($BUILDPLATFORM) and the stage is discarded — nothing from it ships.
+# busybox instead of golang: one ln call does not justify pulling a 300 MB toolchain image per release.
+FROM --platform=$BUILDPLATFORM busybox:1.37 AS links
+RUN mkdir -p /out/links && ln -s /arxsentinel /out/links/healthcheck
+
+# Stage 2: final. Kept as the last stage: a build without --target produces the last stage.
 FROM gcr.io/distroless/static-debian12:nonroot
 
 ARG TARGETPLATFORM
 
 # GoReleaser places pre-built binaries in linux/{arch}/ inside the build context.
 COPY ${TARGETPLATFORM}/arxsentinel /arxsentinel
-COPY ${TARGETPLATFORM}/healthcheck /healthcheck
+COPY --from=links /out/links/ /
 COPY deploy/container/docker/config.docker.yaml /etc/arxsentinel/config.yaml
 
 EXPOSE 9117
@@ -25,6 +32,6 @@ USER nonroot:nonroot
 # behave identically to the locally built one. scripts/check-goreleaser-image.sh
 # enforces that every binary used here is COPYed above.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-  CMD ["/healthcheck"]
+  CMD ["/arxsentinel", "healthcheck"]
 
 ENTRYPOINT ["/arxsentinel"]
