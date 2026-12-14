@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/fatih/color v1.19.0
-	github.com/moby/moby/client v0.6.3
+	github.com/moby/moby/client v0.6.4
 	github.com/mr-addams/arx-core v0.10.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rrethy/ahocorasick v1.0.0
@@ -44,7 +44,7 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/moby/docker-image-spec v1.3.1 // indirect
 	github.com/moby/go-archive v0.3.3 // indirect
-	github.com/moby/moby/api v1.57.0 // indirect
+	github.com/moby/moby/api v1.57.1 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/moby/sys/sequential v0.7.0 // indirect
 	github.com/moby/sys/user v0.5.1 // indirect
