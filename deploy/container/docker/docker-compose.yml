@@ -85,10 +85,11 @@ services:
           cpus: "0.05"
           memory: 64M
 
-    # Healthcheck: TCP connect + HTTP GET /health via the built-in /healthcheck binary.
-    # The binary is baked into the distroless image — no curl or shell required.
+    # Healthcheck: TCP connect + HTTP GET /health via the built-in `arxsentinel healthcheck`
+    # subcommand. No curl or shell required (distroless). Older compose files that call
+    # /healthcheck keep working: that path is a symlink to /arxsentinel in the image.
     healthcheck:
-      test: ["CMD", "/healthcheck"]
+      test: ["CMD", "/arxsentinel", "healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3

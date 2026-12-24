@@ -691,6 +691,7 @@ See [docs/executor-nginx.md](docs/executor-nginx.md) for the nginx blocklist exe
 - **Named Channel Switch** — route threat events between independent pipelines by name (one pipeline detects, another enforces)
 - **Bot fast path** — `verify_method: ua_only` (User-Agent match, no DNS) and per-bot `exempt_detectors` to skip specific detectors for trusted crawlers
 - **CLI** — `arxsentinel cleanup --cf --dry-run` to preview/clean stale executor entries
+- **`arxsentinel healthcheck`** — built-in container health probe (TCP + `/health`); the Linux images no longer ship a separate binary
 
 ## Plugin Development
 

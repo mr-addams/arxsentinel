@@ -657,6 +657,7 @@ Helm-чарт з довідкою values: [Helm README](deploy/container/k8s/arx
 - **Named Channel Switch** — маршрутизація подій загроз між незалежними pipeline за іменем (один детектує, інший виконує)
 - **Bot fast path** — `verify_method: ua_only` (збіг User-Agent, без DNS) та `exempt_detectors` на бота для пропускання конкретних детекторів у довірених краулерів
 - **CLI** — `arxsentinel cleanup --cf --dry-run` для попереднього перегляду/очищення застарілих записів виконавців
+- **`arxsentinel healthcheck`** — вбудована перевірка здоров'я контейнера (TCP + `/health`); Linux-образи більше не містять окремого бінарника
 
 ## Розробка плагінів
 

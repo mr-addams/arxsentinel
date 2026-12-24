@@ -16,6 +16,8 @@
 //     2. TestContainerDetectsThreat           — synthetic log → threat log written correctly
 //     3. TestContainerRunsAsNonRoot           — uid must not be 0
 //     4. TestContainerSurvivesSIGHUP          — SIGHUP does not crash the process
+//     5. TestContainerHealthcheck             — both `arxsentinel healthcheck` and the
+//                                               legacy /healthcheck path exit 0 against a live daemon
 //
 // =========================================================================================
 
@@ -361,6 +363,57 @@ func TestContainerSurvivesSIGHUP(t *testing.T) {
 			t.Logf("container logs:\n%s", buf)
 		}
 		t.Errorf("container exited after SIGHUP (status=%s)", state.Status)
+	}
+}
+
+// ── Test 5: built-in healthcheck ──────────────────────────────────────────────────────────
+
+// TestContainerHealthcheck runs both probe entry points inside the started container.
+// Exec launches the binary directly, not through a shell, so distroless is no obstacle.
+// /healthcheck is included because existing compose files still call it: the image's
+// symlink must resolve to the same probe, or those deployments go unhealthy on upgrade.
+func TestContainerHealthcheck(t *testing.T) {
+	ctx := context.Background()
+
+	cfgFile := writeTempConfig(t, minimalMetricsConfig)
+	emptyLog := writeEmptyInputLog(t)
+
+	req := testcontainers.ContainerRequest{
+		Image:        testImage,
+		ExposedPorts: []string{metricsPort},
+		Mounts: testcontainers.Mounts(
+			testcontainers.BindMount(cfgFile, "/etc/arxsentinel/config.yaml"),
+			testcontainers.BindMount(emptyLog, "/input/access.log"),
+		),
+		WaitingFor: wait.ForHTTP("/metrics").
+			WithPort("9117/tcp").
+			WithStartupTimeout(30 * time.Second),
+	}
+
+	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
+		ContainerRequest: req,
+		Started:          true,
+	})
+	if err != nil {
+		t.Fatalf("container start: %v", err)
+	}
+	t.Cleanup(func() { _ = c.Terminate(ctx) })
+
+	// The wait strategy above already confirmed the metrics listener is up, so a
+	// non-zero exit from either probe is a real failure, not a startup race.
+	for _, probe := range [][]string{
+		{"/arxsentinel", "healthcheck"},
+		{"/healthcheck"},
+	} {
+		code, out, err := c.Exec(ctx, probe)
+		if err != nil {
+			t.Fatalf("exec %v: %v", probe, err)
+		}
+		output, _ := io.ReadAll(out)
+		t.Logf("exec %v: exit=%d output=%q", probe, code, output)
+		if code != 0 {
+			t.Errorf("exec %v exited %d, want 0", probe, code)
+		}
 	}
 }
 
