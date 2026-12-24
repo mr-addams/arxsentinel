@@ -489,16 +489,22 @@ transport:
   #   - host: "node-b.example.net:4097"
   #     fingerprint: ""  # "" = TOFU on first contact; or "sha256:<hex>" to pre-pin
 
-  # Mesh-wide admission secret (arx-core v0.6.1+) — the SAME value on every node in
-  # this mesh, exchanged out-of-band before any node dials another. Required when
-  # peers is non-empty. Gates first contact only: an unrecognised fingerprint must
-  # prove knowledge of this secret before it is ever pinned. See arx-core's
-  # pkg/transport/OPERATIONS.md §1 for the provisioning workflow.
-  # Общесетевой секрет допуска (arx-core v0.6.1+) — ОДНО И ТО ЖЕ значение на каждом узле
-  # этого меша, передаётся вне протокола до первого набора. Обязателен при непустом
-  # peers. Гейтит только первый контакт: неизвестный fingerprint должен доказать
-  # знание этого секрета прежде чем будет закреплён. Порядок настройки — см.
-  # pkg/transport/OPERATIONS.md §1 в arx-core.
+  # Mesh-wide admission secret (arx-core v0.10.1+) — the SAME value on every node in
+  # this mesh, exchanged out-of-band before any node dials another. Required whenever
+  # enabled is true, even with empty peers (a recv-only node checks its own secret
+  # against inbound callers). Must be a hex string of at least 32 bytes (64 hex chars);
+  # generate with: openssl rand -hex 32. The placeholder below is rejected on purpose
+  # so no one ships an unchanged secret. Gates first contact only: an unrecognised
+  # fingerprint must prove knowledge of this secret before it is ever pinned. See
+  # arx-core's pkg/transport/OPERATIONS.md §1 for the provisioning workflow.
+  # Общесетевой секрет допуска (arx-core v0.10.1+) — ОДНО И ТО ЖЕ значение на каждом узле
+  # этого меша, передаётся вне протокола до первого набора. Обязателен всегда, когда
+  # enabled: true, даже при пустом peers (recv-only узел проверяет свой секрет против
+  # входящих вызывающих). Должен быть hex-строкой не менее 32 байт (64 hex-символа);
+  # сгенерируйте через: openssl rand -hex 32. Заглушка ниже намеренно отклоняется,
+  # чтобы не допустить запуск с неизменённым секретом. Гейтит только первый контакт:
+  # неизвестный fingerprint должен доказать знание этого секрета прежде чем будет
+  # закреплён. Порядок настройки — см. pkg/transport/OPERATIONS.md §1 в arx-core.
   pairing_secret: "CHANGE-ME-shared-mesh-secret"
 
 # ── pipeline: runtime pipeline configuration / конфигурация пайплайна выполнения ──────────

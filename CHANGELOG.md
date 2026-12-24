@@ -132,6 +132,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **BREAKING (Distributed NCS only): arx-core upgraded to v0.10.2.** The mesh handshake
+  changed: old and new nodes cannot connect, so upgrade every node together.
+  `transport.pairing_secret` is now required whenever `transport.enabled` is true and must
+  be a hex string of at least 32 bytes (`openssl rand -hex 32`); other values are rejected
+  by `arxsentinel validate` and at startup. The automatic pairing-secret rotation is gone.
+  See [docs/upgrade.md](docs/upgrade.md).
+
 - **Minimum Go version raised to 1.27** — `go.mod` now declares `go 1.27.0`, the production
   image builds on `golang:1.27-alpine`. Building from source requires Go 1.27+.
 - Dependency updates: `golang.org/x/crypto` 0.57, `moby/moby/client` 0.6,

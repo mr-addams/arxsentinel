@@ -22,6 +22,7 @@
 package config
 
 import (
+	"encoding/hex"
 	"fmt"
 	"net"
 	"os"
@@ -105,7 +106,7 @@ type TransportConfig struct {
 	KnownNodesPath string          `yaml:"known_nodes"`    // YAML: known_nodes — path to the TOFU known-nodes file. Required when enabled. Fingerprint-keyed since arx-core v0.6.1 (Flow 006) — breaking format change, no migration
 	Listen         string          `yaml:"listen"`         // YAML: listen — QUIC bind address, e.g. "0.0.0.0:4097". Required when enabled
 	Peers          []TransportPeer `yaml:"peers"`          // YAML: peers — outbound dial targets (this node's roster)
-	PairingSecret  string          `yaml:"pairing_secret"` // YAML: pairing_secret — mesh-wide admission secret (arx-core v0.6.1 Flow 006 Decision 2), identical on every node, exchanged out-of-band. Required when peers is non-empty. Gates FIRST CONTACT only — see arx-core's pkg/transport/OPERATIONS.md §1 "Pairing-Secret Provisioning"
+	PairingSecret  string          `yaml:"pairing_secret"` // YAML: pairing_secret — mesh-wide admission secret (arx-core v0.6.1 Flow 006 Decision 2), identical on every node, exchanged out-of-band. Required when enabled is true even without peers (since arx-core v0.10.1), hex string of at least 32 bytes. Gates FIRST CONTACT only — see arx-core's pkg/transport/OPERATIONS.md §1 "Pairing-Secret Provisioning"
 }
 
 // TransportPeer is one entry in TransportConfig.Peers — a node this
@@ -1258,6 +1259,11 @@ func validateConfig(cfg *Config) error {
 	return nil
 }
 
+// minPairingSecretBytes mirrors arx-core's transport.Config.Validate
+// (v0.10.1+). Checked here too so `arxsentinel validate` catches a
+// malformed secret before startup rather than failing inside transport.New.
+const minPairingSecretBytes = 32
+
 // validateTransportConfig checks TransportConfig's own required fields
 // (Flow 093 E1). Enabled=false is always valid (D21: transport is fully
 // optional) — the fields below are only required once the operator opts in.
@@ -1279,8 +1285,14 @@ func validateTransportConfig(t TransportConfig) error {
 			return fmt.Errorf("transport.peers[%d].host must not be empty", i)
 		}
 	}
-	if len(t.Peers) > 0 && t.PairingSecret == "" {
-		return fmt.Errorf("transport.pairing_secret must be set when transport.peers is non-empty")
+	if t.PairingSecret == "" {
+		return fmt.Errorf("transport.pairing_secret must be set when transport.enabled is true (generate one with: openssl rand -hex 32)")
+	}
+	// Never include the secret value or hex.DecodeString's error in the message:
+	// that error quotes the offending characters of the secret.
+	secretBytes, err := hex.DecodeString(t.PairingSecret)
+	if err != nil || len(secretBytes) < minPairingSecretBytes {
+		return fmt.Errorf("transport.pairing_secret must be a hex string of at least 32 bytes (64 hex characters); generate one with: openssl rand -hex 32")
 	}
 	return nil
 }

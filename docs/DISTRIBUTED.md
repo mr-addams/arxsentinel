@@ -107,11 +107,11 @@ The mesh is built on `arx-core/pkg/transport`:
   shared, out-of-band-exchanged secret before it is ever trusted. Without
   it, TOFU alone only answers "same key as last time" — it says nothing
   about who authorized that key to join in the first place. Every node in
-  the mesh sets the SAME value.
-- **TOFU pinning + self-healing rotation** (`transport.known_nodes`) — once
-  admitted, the peer's Ed25519 fingerprint is pinned; a second, independent
-  secret then auto-rotates after every session (no operator action), so a
-  historically-leaked config copy stops matching over time. For an even
+  the mesh sets the SAME value: a hex string of at least 32 bytes, required
+  on every node with the transport enabled.
+- **TOFU pinning** (`transport.known_nodes`) — once admitted, the peer's
+  Ed25519 fingerprint is pinned, and every reconnect is authenticated by that
+  key; the pairing secret is not checked again for a pinned peer. For an even
   stricter per-peer guarantee on top of the mesh-wide secret, pre-pin an
   expected fingerprint in config (`peers[].fingerprint: "sha256:..."`) —
   checked before either the pairing secret or TOFU gets a say.
@@ -137,9 +137,9 @@ Everything lives in the YAML you already know. Full reference:
 transport:
   enabled: true
   identity: /etc/arxsentinel/node.key        # auto-generated on first start
-  known_nodes: /etc/arxsentinel/known-nodes  # TOFU pin store + rotating secret
+  known_nodes: /etc/arxsentinel/known-nodes  # TOFU pin store
   listen: "0.0.0.0:4097"                     # QUIC/UDP
-  pairing_secret: "..."                      # mesh-wide, exchanged out-of-band
+  pairing_secret: "..."                      # mesh-wide; openssl rand -hex 32
   peers:                                     # outbound dial targets only;
     - host: "detector.example.net:4097"      # inbound connections are accepted
       fingerprint: ""                        # and TOFU-pinned regardless
@@ -367,13 +367,15 @@ pipelines.
   fresh keypair is generated and re-pinned on next contact (it will need to
   pass the `pairing_secret` gate again, same as any new node). Pre-pinned
   fingerprints in config must be updated too.
-- **The pairing-secret ratchet is automatic** — no operator action needed
-  in normal operation; it rotates itself after every successful session. If
-  you suspect the `pairing_secret` VALUE itself was exposed (not a single
-  node's identity, the shared mesh secret), rotate it explicitly: generate
-  a new one, update it on every node, restart all of them together (a node
-  still on the old value cannot pass admission with nodes already on the
-  new one).
+- **Replacing `pairing_secret`** (suspected leak, routine policy): generate a
+  new one with `openssl rand -hex 32`, set it on every node, restart them.
+  Already-pinned peers stay connected, because the secret gates first contact
+  only. For the same reason, replacing it does NOT evict a node that joined
+  with the leaked value: remove unknown entries from `known_nodes` on every
+  node as well.
+- **Upgrading across the arx-core 0.10.1 boundary**: the mesh handshake
+  changed, and old and new versions cannot connect to each other. Upgrade all
+  nodes in one maintenance window — see [upgrade.md](upgrade.md).
 - **Failure semantics**: a downed peer drops (and counts) frames sent to it;
   reconnection is automatic. Detection state lives on the detector, so a
   collector restart loses nothing but the lines written during the outage —

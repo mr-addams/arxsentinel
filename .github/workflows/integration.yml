@@ -211,7 +211,14 @@ jobs:
 
       - name: Validate cookbook and root templates
         run: |
-          find cookbook/ -name "*.yaml" | sort | while read -r f; do
+          set -euo pipefail
+          # The shipped pairing_secret placeholder is rejected by design (arx-core
+          # v0.10.1+ requires >=32 bytes of hex), so validate a temp copy with a
+          # freshly generated secret instead of weakening config validation.
+          cp -r cookbook/ "$RUNNER_TEMP/cookbook"
+          secret="$(openssl rand -hex 32)"
+          find "$RUNNER_TEMP/cookbook" -name "*.yaml" -exec sed -i "s/CHANGE-ME-shared-mesh-secret/${secret}/g" {} +
+          find "$RUNNER_TEMP/cookbook" -name "*.yaml" | sort | while read -r f; do
             /tmp/arxsentinel validate --config "$f" || { echo "INVALID: $f"; exit 1; }
           done
           echo "all configs valid"
