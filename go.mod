@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/fatih/color v1.19.0
 	github.com/moby/moby/client v0.6.4
-	github.com/mr-addams/arx-core v0.10.0
+	github.com/mr-addams/arx-core v0.10.2
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rrethy/ahocorasick v1.0.0
 	github.com/testcontainers/testcontainers-go v0.45.0

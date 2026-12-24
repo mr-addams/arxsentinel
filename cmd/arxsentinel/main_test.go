@@ -757,6 +757,7 @@ func TestPreRegisterExecutorQueues_WiringMismatch(t *testing.T) {
 		IdentityPath:   dir + "/node.key",
 		KnownNodesPath: dir + "/known-nodes",
 		Listen:         "127.0.0.1:0",
+		PairingSecret:  testPairingSecret,
 	})
 	if trErr != nil {
 		t.Fatalf("transport.New: %v", trErr)

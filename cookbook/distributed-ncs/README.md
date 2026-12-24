@@ -82,7 +82,9 @@ in [`tests/integration/distributed-ncs/`](../../tests/integration/distributed-nc
    node in this mesh — including a recv-only node with no `peers:` entries
    of its own (arx-core checks its own configured secret against any
    incoming connection, not just the ones it dials out). Generate one with
-   `openssl rand -hex 32`, exchange it out-of-band (same channel discipline
+   `openssl rand -hex 32` (the value must be hex, at least 32 bytes —
+   anything else, including the placeholder, is rejected at startup),
+   exchange it out-of-band (same channel discipline
    as an SSH key or a WireGuard PSK), and replace the
    `CHANGE-ME-shared-mesh-secret` placeholder in every config. This gates
    FIRST CONTACT only — it does not replace per-peer fingerprint pinning,

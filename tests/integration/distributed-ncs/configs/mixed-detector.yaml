@@ -7,7 +7,7 @@ transport:
   identity: /tmp/node.key
   known_nodes: /tmp/known-nodes
   listen: 0.0.0.0:4097
-  pairing_secret: "container-test-mesh-pairing-secret"
+  pairing_secret: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   peers:
     - host: nginx-executor:4097
     - host: mikrotik-executor:4097
