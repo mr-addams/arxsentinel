@@ -191,6 +191,34 @@ Expected: metrics vectors include the new `executor` labels if any executors are
 
 ---
 
+## Distributed mesh: upgrading from v2.2.8 or earlier
+
+Applies only if you run Distributed NCS (`transport.enabled: true`). Single-node
+installs need no action.
+
+- **All nodes at once.** The mesh handshake changed. Old and new versions cannot
+  connect to each other, so a half-upgraded mesh forwards nothing.
+- **`transport.pairing_secret` is stricter.** It is now required on every node with
+  the transport enabled, even without `peers`, and must be a hex string of at least
+  32 bytes. A node with any other value refuses to start.
+
+1. Generate one secret, set it on every node, and check each config with the new
+   binary:
+
+```bash
+openssl rand -hex 32                                       # run once, use the same value everywhere
+arxsentinel validate --config /etc/arxsentinel/config.yaml  # on every node
+```
+
+2. Stop all nodes, install the new version everywhere, then start them, receivers
+   first.
+
+Keep `identity` and `known_nodes`: pinned peers stay pinned. The `known_nodes` file
+is rewritten in a shorter format when the next new peer is pinned, so back it up if
+you may need to roll back.
+
+---
+
 ## Rolling back
 
 If the v2.x upgrade causes issues, roll back to the last known-good v1.x release.

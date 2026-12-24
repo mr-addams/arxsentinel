@@ -13,6 +13,9 @@ import (
 	"github.com/mr-addams/arxsentinel/internal/sys/config"
 )
 
+// testPairingSecret satisfies arx-core v0.10.2's mandatory 32-byte hex secret.
+const testPairingSecret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
 // ----------------------------------------------------------------------------------------
 // Test 1: disabled transport is a no-op — no SetDefault call, no tracked goroutine.
 // ----------------------------------------------------------------------------------------
@@ -57,6 +60,7 @@ func TestStartTransport_EnabledSetsDefaultAndTracksGoroutine(t *testing.T) {
 		IdentityPath:   filepath.Join(dir, "node.key"),
 		KnownNodesPath: filepath.Join(dir, "known-nodes"),
 		Listen:         "127.0.0.1:0",
+		PairingSecret:  testPairingSecret,
 	}}
 	var wg sync.WaitGroup
 	ctx, cancel := context.WithCancel(context.Background())

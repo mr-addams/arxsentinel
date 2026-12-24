@@ -7,6 +7,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -1335,6 +1336,7 @@ general:
   log_file: /var/log/nginx/access.log
 transport:
   enabled: true
+  pairing_secret: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 `)
 	_, err := LoadConfig(path)
 	if err == nil || !strings.Contains(err.Error(), "transport.identity") {
@@ -1353,7 +1355,7 @@ transport:
   listen: "0.0.0.0:4097"
   peers:
     - host: node-b.internal:4097
-  pairing_secret: "shared-mesh-secret"
+  pairing_secret: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 `)
 	if _, err := LoadConfig(path); err != nil {
 		t.Errorf("LoadConfig with valid transport: block: %v, want nil", err)
@@ -1384,11 +1386,10 @@ transport:
 	}
 }
 
-// TestValidateConfig_Transport_EmptyPeersNoPairingSecretRequired confirms
-// pairing_secret is only required once peers is non-empty — a transport
-// with no configured peers (e.g. a pure recv-only or currently-unpeered
-// node) must not be forced to set a mesh secret it has no use for yet.
-func TestValidateConfig_Transport_EmptyPeersNoPairingSecretRequired(t *testing.T) {
+// TestValidateConfig_Transport_EmptyPeersStillRequirePairingSecret confirms
+// pairing_secret is required whenever enabled is true, even with empty peers:
+// a recv-only node checks its own secret against inbound callers.
+func TestValidateConfig_Transport_EmptyPeersStillRequirePairingSecret(t *testing.T) {
 	path := writeTempYAML(t, `
 general:
   log_file: /var/log/nginx/access.log
@@ -1398,8 +1399,58 @@ transport:
   known_nodes: /etc/arx-core/known-nodes
   listen: "0.0.0.0:4097"
 `)
-	if _, err := LoadConfig(path); err != nil {
-		t.Errorf("LoadConfig with empty peers and no pairing_secret: %v, want nil", err)
+	_, err := LoadConfig(path)
+	if err == nil || !strings.Contains(err.Error(), "transport.pairing_secret") {
+		t.Errorf("want error about transport.pairing_secret, got: %v", err)
+	}
+}
+
+// TestValidateConfig_Transport_PairingSecretFormat verifies the mandatory hex
+// encoding and minimum decoded length (arx-core v0.10.1+). Error messages must
+// name the YAML key and never echo the secret value.
+func TestValidateConfig_Transport_PairingSecretFormat(t *testing.T) {
+	// 62 hex chars = 31 bytes, one byte short of the required 32.
+	shortHex := strings.Repeat("ab", 31)
+	// 65 chars: valid hex alphabet but odd length, so hex.DecodeString fails.
+	oddHex := strings.Repeat("a", 65)
+	cases := []struct {
+		name    string
+		secret  string
+		wantErr bool
+	}{
+		{"non-hex placeholder", "CHANGE-ME-shared-mesh-secret", true},
+		{"31 bytes", shortHex, true},
+		{"odd-length hex", oddHex, true},
+		{"64 lowercase hex chars", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", false},
+		{"64 uppercase hex chars", "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writeTempYAML(t, fmt.Sprintf(`
+general:
+  log_file: /var/log/nginx/access.log
+transport:
+  enabled: true
+  identity: /etc/arx-core/node.key
+  known_nodes: /etc/arx-core/known-nodes
+  listen: "0.0.0.0:4097"
+  pairing_secret: "%s"
+`, tc.secret))
+			defer os.Remove(path)
+			_, err := LoadConfig(path)
+			if !tc.wantErr {
+				if err != nil {
+					t.Fatalf("LoadConfig: %v, want nil", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), "transport.pairing_secret") {
+				t.Fatalf("want error about transport.pairing_secret, got: %v", err)
+			}
+			if strings.Contains(err.Error(), tc.secret) {
+				t.Errorf("error must not include the secret value, got: %v", err)
+			}
+		})
 	}
 }
 
@@ -1420,14 +1471,14 @@ transport:
   listen: "0.0.0.0:4097"
   peers:
     - host: node-b.internal:4097
-  pairing_secret: "exact-value-12345"
+  pairing_secret: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 `)
 	cfg, err := LoadConfig(path)
 	if err != nil {
 		t.Fatalf("LoadConfig: %v", err)
 	}
-	if cfg.Transport.PairingSecret != "exact-value-12345" {
-		t.Errorf("Transport.PairingSecret = %q, want %q", cfg.Transport.PairingSecret, "exact-value-12345")
+	if cfg.Transport.PairingSecret != "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" {
+		t.Errorf("Transport.PairingSecret = %q, want %q", cfg.Transport.PairingSecret, "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 	}
 }
 
@@ -1442,6 +1493,7 @@ transport:
   listen: "0.0.0.0:4097"
   peers:
     - host: ""
+  pairing_secret: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 `)
 	_, err := LoadConfig(path)
 	if err == nil || !strings.Contains(err.Error(), "transport.peers[0].host") {
@@ -1480,7 +1532,7 @@ transport:
   listen: "0.0.0.0:4097"
   peers:
     - host: node-b.internal:4097
-  pairing_secret: "shared-mesh-secret"
+  pairing_secret: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 outputs:
   - type: sentinel-threat
     name: edge-raw
@@ -1505,6 +1557,7 @@ transport:
   identity: /etc/arx-core/node.key
   known_nodes: /etc/arx-core/known-nodes
   listen: "0.0.0.0:4097"
+  pairing_secret: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 inputs:
   - type: sentinel
     addr: ncs://edge-raw

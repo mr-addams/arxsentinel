@@ -279,7 +279,7 @@ transport:
   known_nodes: /etc/arxsentinel/known-nodes
   listen: "0.0.0.0:4097"
   peers: []
-  # Required once peers is non-empty (arx-core v0.6.1+) — same value on every node.
+  # Required whenever enabled is true, even with empty peers (arx-core v0.10.1+); hex, >=32 bytes (openssl rand -hex 32); placeholder rejected on purpose; same value on every node.
   pairing_secret: "CHANGE-ME-shared-mesh-secret"
 
 # ── pipeline ──────────────────────────────────────────────────────────────────────────────
