@@ -11,7 +11,7 @@
 # Stage 1: creates the legacy /healthcheck symlink. It only writes a link, so it runs on
 # the build host ($BUILDPLATFORM) and the stage is discarded — nothing from it ships.
 # busybox instead of golang: one ln call does not justify pulling a 300 MB toolchain image per release.
-FROM --platform=$BUILDPLATFORM busybox:1.37 AS links
+FROM --platform=$BUILDPLATFORM busybox:1.38 AS links
 RUN mkdir -p /out/links && ln -s /arxsentinel /out/links/healthcheck
 
 # Stage 2: final. Kept as the last stage: a build without --target produces the last stage.
